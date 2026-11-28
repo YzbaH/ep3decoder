@@ -98,4 +98,84 @@ grava_string_arquivo:
     pop rbp ;Restaura o valor original do RBP
     ret
   
+; ------------------------------------------------------------
+; gera_string_hexadecimal(valor, buffer)
+;
+; Converte um valor inteiro para texto hexadecimal e o escreve
+; no buffer, no formato "0x" + dígitos + LF + NUL.
+; Os dígitos são maiúsculos (A–F) e não há zeros à esquerda,
+; o valor 0 gera 0x0.
+;
+; Cada dígito hexadecimal corresponde a 4 bits do valor: os
+; dígitos são extraídos com shr + and, do mais significativo
+; para o menos significativo
+;
+; Parâmetros:
+;   [rbp+16] -> valor  : número a ser convertido
+;   [rbp+24] -> buffer : endereço onde a string será escrita
+;
+; ------------------------------------------------------------
+gera_string_hexadecimal:
+    push rbp ; Empilha o valor atual de RBP para não ser perdido
+    mov rbp, rsp ; Recebe o endereço do topo da pilha
     
+    mov r8, [rbp + 16] ; Armazena o valor do primeiro argumento
+    mov r9, [rbp + 24] ; Armzena o valor do segundo argumento
+
+    mov byte [r9], '0' ; Insere o 0 na primeira posição do buffer
+    inc r9  ; Incrementa R9 para atualizar o ponteiro de onde se deve guardar o próximo caractere
+    mov byte [r9], 'x' ; Insere o caractere x na segunda posição do buffer.
+    inc r9
+
+    cmp r8, 0 ; Se o valor informado for zero, pula direto para o .zero para inserir o 0 em caractere após o x
+    jz .zero
+
+    
+    ;Loop para pular todos os zeros a esquerda do número
+    mov rcx, 64 ; Começa em 64 pois o primeiro sub leva para 60
+    .loopzeros: 
+    sub rcx, 4 ; Passa para o próximo dígito
+    mov rax, r8 ; RAX atua como cópia do valor original para este não ser modificado durante a execução
+    shr rax, cl ; Leva o dígito atual para os 4 bits menos significativos
+    and rax, 0xF ; Isola os 4 bits menos significativos
+    cmp rax, 0   ; Se eles forem zero, volta para o começo do loop
+    jnz .naozero ; Primeiro dígito não nulo
+    jmp .loopzeros
+    
+    .naozero:
+    add rcx, 4 ; Desfaz o último sub para que não seja perdido o primeiro dígito não nulo durante a execução abaixo
+
+    ; Loop para gravar todos os dígitos a partir do primeiro dígito não nulo
+    .loopnaozero:
+    sub rcx, 4 ; Deslocamento do dígito atual
+    mov rax, r8 ; Copia o valor original
+    shr rax, cl ; Leva o dígito atual para os 4 bits menos significativos
+    and rax, 0xF ; Isola os 4 bits menos significativos
+
+    cmp rax, 10 ; O número é maior ou igual a 10?
+    jge .maior10 ; Se sim, vai para maior10
+    add rax, '0'; Caso contrário, caractere ASCII '0'–'9'
+
+    .grava_buffer:
+    mov [r9], al ; Grava o caractere no buffer
+    inc r9       ;Avança o ponteiro de onde será gravado o próximo caractere
+    
+    cmp rcx, 0   ;Verifica terminou de gravar o último dígito
+    je .fim      ; Caso sim, vai para o fim
+    jmp .loopnaozero ; Caso não, processa o próximo dígito
+
+    .maior10:
+    add rax, 'A' - 10 ;Converte para caractere ASCII
+    jmp .grava_buffer ;Volta para o loop e grava o dígito
+
+ .zero:
+   mov byte[r9], '0' ; único dígito do valor zero para ficar na forma 0x0
+   inc r9            ;Avança o ponteiro para guardar o próximo caractere
+
+ .fim:
+   mov byte [r9], 10 ;Insere a quebra de linha
+   inc r9 ;Incrementa para atualizar o ponteiro
+   mov byte [r9], 0 ;Insere NULL na posição final do buffer
+   pop rbp ;Restaura o valor de RBP
+   ret
+

@@ -64,4 +64,23 @@ le_string:
     pop rbp
     ret
 
-
+; abre arquivo com sys_open e retorna descritor em rax (char* nome_arquivo, int modo_abertura)
+abre_arquivo:
+    push rbp
+    mov rbp, rsp
+    mov rax, 2
+    mov rdi, [rbp + 16]
+    mov rsi, [rbp + 24]
+    mov rdx, 438
+    syscall
+    pop rbp
+    ret
+; fecha arquivo aberto com sys_close (int descritor_arquivo)
+fecha_arquivo:
+    push rbp
+    mov rbp, rsp
+    mov rax, 3
+    mov rdi, [rbp + 16]
+    syscall
+    pop rbp
+    ret

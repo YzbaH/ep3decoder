@@ -1,0 +1,26 @@
+# Arquivos de compilacao LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.vrb
+*.lof
+*.lot
+*.idx
+*.ilg
+*.ind
+*.dvi
+*.ps
+
+# Objetos e ambiente local
+*.o
+.venv/

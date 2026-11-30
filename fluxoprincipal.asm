@@ -63,6 +63,51 @@ _start:
     jl .erro_abertura_saida
     mov [fd_saida], rax
 
+.loop_processamento:
+    ;ler próximo byte do arquivo de entrada
+    push byte_arq
+    push qword [fd_entrada]
+    call le_byte_arquivo
+    add rsp, 16
+
+    cmp rax, 0                  
+    je .fim_processamento
+    jl .fim_processamento       
+    ; decodificar o caractere UTF-8 completo
+    xor rax, rax
+    mov al, [byte_arq]          
+
+    push byte_arq
+    push rax
+    push qword [fd_entrada]
+    call decodifica_utf8
+    add rsp, 24                 
+    
+
+    ;converter code point para string hexadecimal
+    push buffer_hex
+    push rax
+    call gera_string_hexadecimal
+    add rsp, 16
+
+    ;gravar string hexadecimal no arquivo de saída
+    push buffer_hex
+    push qword [fd_saida]
+    call grava_string_arquivo
+    add rsp, 16
+
+    jmp .loop_processamento
+
+.fim_processamento:
+    ;fechar ambos os arquivos
+    push qword [fd_entrada]
+    call fecha_arquivo
+    add rsp, 8
+
+    push qword [fd_saida]
+    call fecha_arquivo
+    add rsp, 8
+
    
     mov rax, 60
     xor rdi, rdi

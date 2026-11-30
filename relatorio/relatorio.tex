@@ -79,8 +79,8 @@ Validados com executável de teste contendo um \texttt{\_start} temporário que 
     \item \texttt{gera\_string\_hexadecimal} (com saída exibida via \texttt{grava\_string\_arquivo} no descritor \texttt{1}):
     \begin{itemize}
         \item Valor zero: \texttt{0} gerou \texttt{0x0}.
-        \item Dígitos numéricos e letras maiúsculas: \texttt{0xA}, \texttt{0x41} e \texttt{0xE7} geraram \texttt{0xA}, \texttt{0x41} e \texttt{0xE7}.
-        \item Sem zeros à esquerda, com 3 a 6 dígitos: \texttt{0x3A3}, \texttt{0x770C} e \texttt{0x10FFFF} (maior code point Unicode) geraram \texttt{0x3A3}, \texttt{0x770C} e \texttt{0x10FFFF}.
+        \item Dígitos numéricos e letras maiúsculas: \texttt{10}, \texttt{65} e \texttt{0xE7} geraram \texttt{0xA}, \texttt{0x41} e \texttt{0xE7}.
+        \item Sem zeros à esquerda: \texttt{931}, \texttt{30476} e \texttt{0x10FFFF} (maior code point Unicode) geraram \texttt{0x3A3}, \texttt{0x770C} e \texttt{0x10FFFF}.
         \item Zeros entre números preservados: \texttt{0x1F60E} e \texttt{0x1005} geraram \texttt{0x1F60E} e \texttt{0x1005}.
     \end{itemize}
     \item \texttt{grava\_string\_arquivo}:

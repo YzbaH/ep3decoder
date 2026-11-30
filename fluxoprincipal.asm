@@ -25,6 +25,69 @@ section .text
     global _start
 
 _start:
+
+    push prompt_ent
+    call escreve_string
+    add rsp, 8
+
+    push 256
+    push nome_entrada
+    call le_string
+    add rsp, 16
+
+    ;solicitar e ler nome do arquivo de saída
+    push prompt_sai
+    call escreve_string
+    add rsp, 8
+
+    push 256
+    push nome_saida
+    call le_string
+    add rsp, 16
+
+    ;abrir arquivo de entrada 
+    push 0
+    push nome_entrada
+    call abre_arquivo
+    add rsp, 16
+    cmp rax, 0
+    jl .erro_abertura_entrada
+    mov [fd_entrada], rax
+
+    ;abrir/criar arquivo de saída 
+    push 577
+    push nome_saida
+    call abre_arquivo
+    add rsp, 16
+    cmp rax, 0
+    jl .erro_abertura_saida
+    mov [fd_saida], rax
+
+   
     mov rax, 60
     xor rdi, rdi
     syscall
+
+
+
+.erro_abertura_entrada:
+    push msg_erro_ent
+    call escreve_string
+    add rsp, 8
+    jmp .encerrar_erro
+
+.erro_abertura_saida:
+    ; Fecha o arquivo de entrada que já havia sido aberto
+    push qword [fd_entrada]
+    call fecha_arquivo
+    add rsp, 8
+
+    push msg_erro_sai
+    call escreve_string
+    add rsp, 8
+
+.encerrar_erro:
+    mov rax, 60
+    mov rdi, 1                  
+    syscall
+

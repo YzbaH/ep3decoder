@@ -1,0 +1,78 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\title{Relatório — Tarefa 3\\Decodificador UTF-8 em Assembly (x86-64 Linux)}
+\author{Grupo 13}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Identificação do Grupo}
+Integrantes que efetivamente desenvolveram o trabalho:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Integrante 1:} \textit{(Miguel Absy / 17915572)} — E/S de terminal e gerenciamento de arquivos (\texttt{io.asm}) e \texttt{Makefile}.
+    \item \textbf{Integrante 2:} \textit{(Nome / NUSP)} — Leitura/escrita de dados em arquivo e conversão hexadecimal.
+    \item \textbf{Integrante 3:} \textit{(Nome / NUSP)} — Decodificação de sequências UTF-8 (1 a 4 bytes).
+    \item \textbf{Integrante 4:} \textit{(Nome / NUSP)} — Fluxo principal (\texttt{\_start}), integração final e testes.
+\end{itemize}
+
+\section{Arquitetura e Convenção Adotada}
+O programa foi desenvolvido em Assembly NASM para Linux x86-64, utilizando chamadas de sistema (\texttt{sys\_read}, \texttt{sys\_write}, \texttt{sys\_open}, \texttt{sys\_close} e \texttt{sys\_exit}).
+
+Todos os parâmetros das funções obrigatórias são passados pela pilha com 8 bytes (64 bits), empilhados da direita para a esquerda (\texttt{[rbp+16]} corresponde ao 1\textsuperscript{o} parâmetro e \texttt{[rbp+24]} ao 2\textsuperscript{o}), com limpeza da pilha pelo chamador e retorno no registrador \texttt{RAX}. Os registradores \textit{callee-saved} (\texttt{rbx}, \texttt{rbp}, \texttt{r12}--\texttt{r15}) são preservados.
+
+\section{Contribuição de Cada Integrante}
+
+\subsection*{Terminal I/O, Arquivos e Build}
+\begin{itemize}[leftmargin=*]
+    \item Implementação em \texttt{io.asm} das funções obrigatórias: \texttt{escreve\_string}, \texttt{le\_string}, \texttt{abre\_arquivo} e \texttt{fecha\_arquivo}.
+    \item Criação do \texttt{Makefile} para montagem (\texttt{nasm -f elf64}), ligação (\texttt{ld}) e limpeza (\texttt{clean}).
+    \item Execução de testes isolados em tempo de execução para validação das 4 funções.
+\end{itemize}
+
+\subsection*{Dados em Arquivo e Conversão Hexadecimal}
+\textit{(Preencher)}
+
+\subsection*{Decodificador UTF-8}
+\textit{(Preencher)}
+
+\subsection*{Fluxo Principal e Integração}
+\textit{(Preencher)}
+
+\section{Testes Realizados}
+
+\subsection*{Testes isolados do módulo \texttt{io.asm} (Dev 1)}
+Validados com executável de teste ligado ao \texttt{io.asm}:
+\begin{itemize}[leftmargin=*]
+    \item \texttt{escreve\_string}: testada com string vazia (\texttt{""}) e string normal terminada em \texttt{NUL}.
+    \item \texttt{le\_string}:
+    \begin{itemize}
+        \item Leitura de linha completa (\texttt{testes/teste1\_ascii.txt}): retornou \texttt{RAX = 23}, removeu o \texttt{LF} (\texttt{0x0A}) e garantiu terminação em \texttt{NUL}.
+        \item Truncamento no limite do buffer (\texttt{tam\_max = 5} com entrada \texttt{ABCDEF}): armazenou \texttt{"ABCD\textbackslash 0"} e retornou \texttt{RAX = 4} sem estouro de buffer.
+    \end{itemize}
+    \item \texttt{abre\_arquivo}:
+    \begin{itemize}
+        \item Modo leitura (\texttt{0}) em \texttt{testes/teste1\_ascii.txt}: retornou descritor válido ($\ge 0$).
+        \item Arquivo inexistente: retornou código de erro negativo ($< 0$).
+        \item Modo escrita/criação/truncamento (\texttt{577}) com permissões \texttt{438} (\texttt{0666}): criou o arquivo corretamente e retornou descritor válido.
+    \end{itemize}
+    \item \texttt{fecha\_arquivo}: fechou ambos os descritores abertos retornando \texttt{0}.
+\end{itemize}
+
+
+
+\section{Dificuldades Encontradas}
+\begin{itemize}[leftmargin=*]
+    \item alinhamento da convenção de passagem de parâmetros pela pilha (\texttt{[rbp+16]} e \texttt{[rbp+24]}), preservação de registradores \textit{callee-saved} (\texttt{rbx}, \texttt{r12}, \texttt{r13}) entre chamadas \texttt{syscall} (que alteram \texttt{rcx} e \texttt{r11}) e tratamento do limite \texttt{tam\_max} em \texttt{le\_string} reservando espaço para o byte \texttt{NUL} e removendo o \texttt{LF}.
+    \item \textit{(preencher)}.
+\end{itemize}
+
+\end{document}

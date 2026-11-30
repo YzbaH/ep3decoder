@@ -19,7 +19,7 @@
 Integrantes que efetivamente desenvolveram o trabalho:
 \begin{itemize}[leftmargin=*]
     \item \textbf{Integrante 1:} \textit{(Miguel Absy / 17915572)} — E/S de terminal e gerenciamento de arquivos (\texttt{io.asm}) e \texttt{Makefile}.
-    \item \textbf{Integrante 2:} \textit{(Nome / NUSP)} — Leitura/escrita de dados em arquivo e conversão hexadecimal.
+    \item \textbf{Integrante 2:} \textit{(Marcos Vinicius Duca da Silva / 16888000)} — Leitura/escrita de dados em arquivo e conversão hexadecimal.
     \item \textbf{Integrante 3:} \textit{(Nome / NUSP)} — Decodificação de sequências UTF-8 (1 a 4 bytes).
     \item \textbf{Integrante 4:} \textit{(Nome / NUSP)} — Fluxo principal (\texttt{\_start}), integração final e testes.
 \end{itemize}
@@ -39,7 +39,13 @@ Todos os parâmetros das funções obrigatórias são passados pela pilha com 8 
 \end{itemize}
 
 \subsection*{Dados em Arquivo e Conversão Hexadecimal}
-\textit{(Preencher)}
+\begin{itemize}[leftmargin=*]
+    \item Implementação das funções obrigatórias \texttt{le\_byte\_arquivo}, \texttt{grava\_string\_arquivo} e \texttt{gera\_string\_hexadecimal}, sem uso de variáveis globais.
+    \item \texttt{le\_byte\_arquivo}: \texttt{sys\_read} de exatamente 1 byte para o endereço \texttt{byte\_arq}, devolvendo em \texttt{RAX} o próprio retorno da chamada (1 se leu, 0 em EOF, negativo em erro). O cursor do arquivo avança automaticamente, dispensando o uso do \texttt{lseek}.
+    \item \texttt{grava\_string\_arquivo}: determina o tamanho da string percorrendo-a byte a byte até o \texttt{NUL} (\texttt{rcx} como índice e contador) e realiza uma única \texttt{sys\_write}, gravando o \texttt{LF} e excluindo o \texttt{NUL}. Preserva \texttt{rbx}, usado para guardar o início da string.
+    \item \texttt{gera\_string\_hexadecimal}: gera \texttt{0x} + dígitos + \texttt{LF} + \texttt{NUL}. Cada dígito é extraído sem divisão, explorando a correspondência de 4 bits por dígito hexadecimal (\texttt{shr} com a quantidade em \texttt{cl}, seguido de \texttt{and 0xF}); a conversão para caractere soma \texttt{'0'} (0--9) ou \texttt{'A' - 10} (10--15), garantindo as letras maiúsculas.
+    \item Supressão de zeros à esquerda com dois laços: o primeiro localiza o primeiro dígito não nulo sem escrever; o segundo grava todos os dígitos seguintes, preservando zeros entre dois números (ex.: \texttt{0x1F60E}) e encerrando somente após o deslocamento 0. O valor zero é tratado à parte (\texttt{0x0}).
+\end{itemize}
 
 \subsection*{Decodificador UTF-8}
 \textit{(Preencher)}

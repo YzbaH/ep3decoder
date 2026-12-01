@@ -21,7 +21,7 @@ Integrantes que efetivamente desenvolveram o trabalho:
     \item \textbf{Integrante 1:} \textit{(Miguel Absy / 17915572)} — E/S de terminal e gerenciamento de arquivos (\texttt{io.asm}) e \texttt{Makefile}.
     \item \textbf{Integrante 2:} \textit{(Marcos Vinicius Duca da Silva / 16888000)} — Leitura/escrita de dados em arquivo e conversão hexadecimal.
     \item \textbf{Integrante 3:} \textit{(Nome / NUSP)} — Decodificação de sequências UTF-8 (1 a 4 bytes).
-    \item \textbf{Integrante 4:} \textit{(Nome / NUSP)} — Fluxo principal (\texttt{\_start}), integração final e testes.
+    \item \textbf{Integrante 4:} \textit{(Heitor Maciel de Silva e Sena / 17895192)} — Fluxo principal (\texttt{\_start}), integração final e testes.
 \end{itemize}
 
 \section{Arquitetura e Convenção Adotada}
@@ -51,7 +51,17 @@ Todos os parâmetros das funções obrigatórias são passados pela pilha com 8 
 \textit{(Preencher)}
 
 \subsection*{Fluxo Principal e Integração}
-\textit{(Preencher)}
+\begin{itemize}[leftmargin=*]
+    \item Implementação do fluxo principal (\texttt{\_start}) e integração final no arquivo unificado \texttt{tarefa3-Grupo13.asm}, seguindo o contrato compartilhado de passagem de parâmetros pela pilha (64 bits, direita para a esquerda) e limpeza pelo chamador.
+    \item Orquestração completa da execução: leitura dos nomes dos arquivos de entrada e saída via terminal (\texttt{escreve\_string} e \texttt{le\_string}), abertura dos descritores (\texttt{abre\_arquivo} nos modos \texttt{0} e \texttt{577}), laço principal byte a byte:
+    \texttt{le\_byte\_arquivo} $\rightarrow$ \texttt{decodifica\_utf8} $\rightarrow$
+    \texttt{gera\_string\_hexadecimal} $\rightarrow$ \texttt{grava\_string\_arquivo},
+    fechamento seguro dos descritores (\texttt{fecha\_arquivo}) e encerramento com \texttt{sys\_exit}.
+    \item Tratamento de erros na abertura dos arquivos (\texttt{RAX < 0}), exibindo mensagem informativa no terminal, fechando o descritor de entrada caso ocorra falha ao criar a saída, e encerrando com código de saída \texttt{1}.
+    \item Atualização do \texttt{Makefile} (alvo \texttt{test}) para automação dos testes via \texttt{diff -u}, criação da suíte complementar de casos de borda na pasta \texttt{testes/} e configuração de \texttt{.gitattributes} para preservar quebras de linha Unix (\texttt{LF}).
+\end{itemize}
+
+
 
 \section{Testes Realizados}
 
@@ -95,10 +105,22 @@ Validados com executável de teste contendo um \texttt{\_start} temporário que 
     \end{itemize}
 \end{itemize}
 
+\subsection*{Testes de Integração e Casos de Borda (Heitor)}
+Validados de ponta a ponta sobre o executável completo (\texttt{tarefa3-Grupo13.asm}) utilizando \texttt{make test} com comparação automática via \texttt{diff -u}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Casos oficiais} (\texttt{teste1\_ascii.txt}, \texttt{teste2\_multibyte.txt} e \texttt{teste3\_misto.txt}): saídas geradas idênticas aos arquivos gabarito (\texttt{\_saida.txt}), validando caracteres ASCII, multibyte (2 a 4 bytes) e textos mistos.
+    \item \textbf{Arquivo vazio} (\texttt{teste4\_vazio.txt}, 0 bytes): \texttt{le\_byte\_arquivo} retornou \texttt{RAX = 0} logo na primeira leitura, encerrando o laço imediatamente e gerando arquivo de saída vazio sem erros.
+    \item \textbf{Apenas quebras de linha} (\texttt{teste5\_so\_nl.txt}, \texttt{\textbackslash n\textbackslash n\textbackslash n}): gerou três linhas contendo \texttt{0xA}, validando a supressão de zeros à esquerda e letras maiúsculas.
+    \item \textbf{Limites exatos UTF-8 de 1 a 4 bytes} (\texttt{teste6\_limites\_utf8.txt}): validados os extremos U+0000 (\texttt{0x0}), U+007F (\texttt{0x7F}), U+0080 (\texttt{0x80}), U+07FF (\texttt{0x7FF}), U+0800 (\texttt{0x800}), U+FFFF (\texttt{0xFFFF}), U+10000 (\texttt{0x10000}) e U+10FFFF (\texttt{0x10FFFF}).
+    \item \textbf{Linha longa} (\texttt{teste7\_linha\_longa.txt}, 500 caracteres seguidos de \texttt{\textbackslash n}): validada a estabilidade do laço contínuo sem perda de bytes ou estouro de buffer.
+    \item \textbf{Tratamento de erro} (arquivo de entrada inexistente): o programa exibiu a mensagem de erro no terminal e encerrou de forma limpa com status de saída \texttt{1}, sem \textit{Segmentation Fault}.
+\end{itemize}
+
 \section{Dificuldades Encontradas}
 \begin{itemize}[leftmargin=*]
     \item alinhamento da convenção de passagem de parâmetros pela pilha (\texttt{[rbp+16]} e \texttt{[rbp+24]}), preservação de registradores \textit{callee-saved} (\texttt{rbx}, \texttt{r12}, \texttt{r13}) entre chamadas \texttt{syscall} (que alteram \texttt{rcx} e \texttt{r11}) e tratamento do limite \texttt{tam\_max} em \texttt{le\_string} reservando espaço para o byte \texttt{NUL} e removendo o \texttt{LF}.
     \item Na conversão hexadecimal, suprimir apenas os zeros à esquerda sem perder os zeros do meio (como em \texttt{0x1F60E}) nem o último dígito, além de respeitar a exigência de que a quantidade de deslocamento do \texttt{shr} esteja em \texttt{cl}.
+    \item Na integração e automação de testes, garantir a ordem exata de empilhamento dos parâmetros de cada módulo (especialmente os 3 parâmetros de \texttt{decodifica\_utf8}) e evitar a conversão automática de quebras de linha \texttt{LF} para \texttt{CRLF} pelo Git no Windows por meio da configuração de \texttt{.gitattributes}, mantendo a compatibilidade com o \texttt{diff} no Linux.
 \end{itemize}
 
 Repositório do projeto: \url{https://github.com/YzbaH/ep3decoder}

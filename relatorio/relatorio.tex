@@ -20,7 +20,7 @@ Integrantes que efetivamente desenvolveram o trabalho:
 \begin{itemize}[leftmargin=*]
     \item \textbf{Integrante 1:} \textit{(Miguel Absy / 17915572)} — E/S de terminal e gerenciamento de arquivos (\texttt{io.asm}) e \texttt{Makefile}.
     \item \textbf{Integrante 2:} \textit{(Marcos Vinicius Duca da Silva / 16888000)} — Leitura/escrita de dados em arquivo e conversão hexadecimal.
-    \item \textbf{Integrante 3:} \textit{(Nome / NUSP)} — Decodificação de sequências UTF-8 (1 a 4 bytes).
+    \item \textbf{Integrante 3:} \textit{(Pedro Lucca Valle Hayashi / 17919451)} — Decodificação de sequências UTF-8 (1 a 4 bytes).
     \item \textbf{Integrante 4:} \textit{(Heitor Maciel de Silva e Sena / 17895192)} — Fluxo principal (\texttt{\_start}), integração final e testes.
 \end{itemize}
 
@@ -48,7 +48,12 @@ Todos os parâmetros das funções obrigatórias são passados pela pilha com 8 
 \end{itemize}
 
 \subsection*{Decodificador UTF-8}
-\textit{(Preencher)}
+\begin{itemize}[leftmargin=*]
+    \item Implementação das funções auxiliares \texttt{identifica\_tamanho\_utf8} e \texttt{decodifica\_utf8}, responsáveis pela reconstrução do \textit{code point} a partir de sequências UTF-8 de 1 a 4 bytes.
+    \item \texttt{identifica\_tamanho\_utf8(primeiro\_byte)}: determina o tamanho da sequência testando os bits de controle do primeiro byte com máscaras \texttt{and}: bit 7 igual a 0 (\texttt{0xxxxxxx}) $\rightarrow$ 1 byte; \texttt{(b \& 0xE0) == 0xC0} $\rightarrow$ 2 bytes; \texttt{(b \& 0xF0) == 0xE0} $\rightarrow$ 3 bytes; \texttt{(b \& 0xF8) == 0xF0} $\rightarrow$ 4 bytes. Um byte inesperado como início (\texttt{10xxxxxx}) é tratado como 1 byte, evitando travamentos.
+    \item \texttt{decodifica\_utf8(descritor\_entrada, primeiro\_byte, byte\_arq)}: para 1 byte, o \textit{code point} é o próprio byte. Para 2 a 4 bytes, isola os bits de dados do primeiro byte com a máscara \texttt{0x7F >{}> tamanho} (\texttt{0x1F}, \texttt{0x0F} ou \texttt{0x07}) e, para cada byte de continuação lido com \texttt{le\_byte\_arquivo}, desloca o acumulador 6 bits à esquerda (\texttt{shl}) e encaixa os 6 bits úteis do novo byte (\texttt{and 0x3F} seguido de \texttt{or}). O \textit{code point} reconstruído é devolvido em \texttt{RAX}.
+    \item Preservação dos registradores \textit{callee-saved} utilizados (\texttt{rbx} como acumulador do \textit{code point} e \texttt{r12} como contador de bytes de continuação), já que a função chama \texttt{le\_byte\_arquivo}, que executa \texttt{syscall}. Em caso de fim de arquivo inesperado no meio de uma sequência, o laço é interrompido sem travar.
+\end{itemize}
 
 \subsection*{Fluxo Principal e Integração}
 \begin{itemize}[leftmargin=*]
@@ -105,6 +110,13 @@ Validados com executável de teste contendo um \texttt{\_start} temporário que 
     \end{itemize}
 \end{itemize}
 
+\subsection*{Testes isolados do decodificador UTF-8 (Pedro)}
+Validados com o executável \texttt{teste\_decodificador\_utf8}, que inclui o \texttt{decodificador\_utf8.asm}, lê a entrada padrão e encerra com código \texttt{0} se todos os casos passarem (ou com o número do caso que falhou):
+\begin{itemize}[leftmargin=*]
+    \item \texttt{identifica\_tamanho\_utf8}: os bytes \texttt{0x41}, \texttt{0x7F}, \texttt{0x80}, \texttt{0xC3}, \texttt{0xDF}, \texttt{0xE0}, \texttt{0xE7}, \texttt{0xEF}, \texttt{0xF0} e \texttt{0xF4} retornaram, respectivamente, os tamanhos 1, 1, 1, 2, 2, 3, 3, 3, 4 e 4, cobrindo os limites de cada faixa e o tratamento de \texttt{0x80} como 1.
+    \item \texttt{decodifica\_utf8}: a sequência \texttt{A}, \texttt{ç} (\texttt{C3 A7}), $\Sigma$ (\texttt{CE A3}), o ideograma japonês U+770C (\texttt{E7 9C 8C}), emoji (\texttt{F0 9F 98 8E}), \texttt{LF} e U+10FFFF (\texttt{F4 8F BF BF}) produziu os \textit{code points} \texttt{0x41}, \texttt{0xE7}, \texttt{0x3A3}, \texttt{0x770C}, \texttt{0x1F60E}, \texttt{0xA} e \texttt{0x10FFFF}, validando sequências de 1, 2, 3 e 4 bytes.
+\end{itemize}
+
 \subsection*{Testes de Integração e Casos de Borda (Heitor)}
 Validados de ponta a ponta sobre o executável completo (\texttt{tarefa3-Grupo13.asm}) utilizando \texttt{make test} com comparação automática via \texttt{diff -u}:
 \begin{itemize}[leftmargin=*]
@@ -120,6 +132,7 @@ Validados de ponta a ponta sobre o executável completo (\texttt{tarefa3-Grupo13
 \begin{itemize}[leftmargin=*]
     \item alinhamento da convenção de passagem de parâmetros pela pilha (\texttt{[rbp+16]} e \texttt{[rbp+24]}), preservação de registradores \textit{callee-saved} (\texttt{rbx}, \texttt{r12}, \texttt{r13}) entre chamadas \texttt{syscall} (que alteram \texttt{rcx} e \texttt{r11}) e tratamento do limite \texttt{tam\_max} em \texttt{le\_string} reservando espaço para o byte \texttt{NUL} e removendo o \texttt{LF}.
     \item Na conversão hexadecimal, suprimir apenas os zeros à esquerda sem perder os zeros do meio (como em \texttt{0x1F60E}) nem o último dígito, além de respeitar a exigência de que a quantidade de deslocamento do \texttt{shr} esteja em \texttt{cl}.
+\item Na decodificação UTF-8, reconstruir corretamente o \textit{code point} combinando os bits de dados de bytes diferentes, com a máscara certa para o primeiro byte de cada tamanho de sequência e a ordem correta de deslocamento (\texttt{shl 6}) antes de encaixar cada byte de continuação.
     \item Na integração e automação de testes, garantir a ordem exata de empilhamento dos parâmetros de cada módulo (especialmente os 3 parâmetros de \texttt{decodifica\_utf8}) e evitar a conversão automática de quebras de linha \texttt{LF} para \texttt{CRLF} pelo Git no Windows por meio da configuração de \texttt{.gitattributes}, mantendo a compatibilidade com o \texttt{diff} no Linux.
 \end{itemize}
 
